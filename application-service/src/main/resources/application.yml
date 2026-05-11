@@ -1,0 +1,57 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: application-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/loan_applications}
+    username: ${SPRING_DATASOURCE_USERNAME:loan_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:loan_password}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: ru.ilnur.loan.events
+        spring.json.value.default.type: ru.ilnur.loan.events.ApplicationScoredEvent
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+security:
+  user:
+    username: ${APP_USER_USERNAME:demo}
+    password: ${APP_USER_PASSWORD:demo123}
+  jwt:
+    secret: ${JWT_SECRET:demo-secret-key-for-local-development-123456}
+    issuer: ${JWT_ISSUER:loan-application-processing}
+    expires-in-minutes: ${JWT_EXPIRES_IN_MINUTES:60}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: application-service
+    description: Loan application REST API
+    version: 0.1.0
