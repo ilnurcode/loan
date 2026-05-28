@@ -11,8 +11,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import ru.ilnur.loan.application.kafka.LoanApplicationPublisher;
-import ru.ilnur.loan.application.repository.LoanApplicationRepository;
+import ru.ilnur.loan.application.kafka.loan.LoanApplicationPublisher;
+import ru.ilnur.loan.application.repository.loan.LoanApplicationRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -47,7 +47,7 @@ class LoanApplicationApiIntegrationTest {
 
     @Test
     void createsApplicationOnlyWithValidJwtToken() throws Exception {
-        String token = login();
+        String token = login().get("accessToken").asText();
 
         mockMvc.perform(post("/api/applications")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -64,7 +64,28 @@ class LoanApplicationApiIntegrationTest {
         assertThat(repository.findAll()).hasSize(1);
     }
 
-    private String login() throws Exception {
+    @Test
+    void refreshRotatesRefreshToken() throws Exception {
+        String refreshToken = login().get("refreshToken").asText();
+
+        MvcResult refreshResult = mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshJson(refreshToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                .andReturn();
+
+        JsonNode refreshed = objectMapper.readTree(refreshResult.getResponse().getContentAsString());
+        assertThat(refreshed.get("refreshToken").asText()).isNotEqualTo(refreshToken);
+
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshJson(refreshToken)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private JsonNode login() throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -74,9 +95,18 @@ class LoanApplicationApiIntegrationTest {
                                 }
                                 """))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
                 .andReturn();
-        JsonNode response = objectMapper.readTree(result.getResponse().getContentAsString());
-        return response.get("accessToken").asText();
+        return objectMapper.readTree(result.getResponse().getContentAsString());
+    }
+
+    private String refreshJson(String refreshToken) {
+        return """
+                {
+                  "refreshToken": "%s"
+                }
+                """.formatted(refreshToken);
     }
 
     private String validApplicationJson() {

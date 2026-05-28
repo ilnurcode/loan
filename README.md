@@ -1,6 +1,6 @@
 # Loan Application Processing
 
-Small Java backend project for a junior Java developer resume. The system accepts loan applications, stores them in PostgreSQL and sends them to an automatic scoring service through Kafka.
+Java backend project for loan application processing. The system accepts loan applications, stores them in PostgreSQL and sends them to an automatic scoring service through Kafka.
 
 ## Stack
 
@@ -12,7 +12,8 @@ Small Java backend project for a junior Java developer resume. The system accept
 - Flyway
 - Apache Kafka
 - Spring Security
-- JWT
+- JWT access tokens
+- Refresh token rotation
 - Spring Boot Actuator
 - Docker Compose
 - JUnit 5
@@ -22,7 +23,7 @@ Small Java backend project for a junior Java developer resume. The system accept
 
 ## Services
 
-`application-service` provides REST API, checks JWT tokens, stores applications and publishes Kafka events.
+`application-service` provides REST API, authenticates users, issues access and refresh tokens, stores applications and publishes Kafka events.
 
 `scoring-service` reads created applications from Kafka, applies simple scoring rules and publishes the result.
 
@@ -63,6 +64,26 @@ curl -X POST http://localhost:8080/api/auth/login \
   -d '{
     "username": "demo",
     "password": "demo123"
+  }'
+```
+
+Refresh tokens:
+
+```bash
+curl -X POST http://localhost:8080/api/auth/refresh \
+  -H "Content-Type: application/json" \
+  -d '{
+    "refreshToken": "<refreshToken>"
+  }'
+```
+
+Logout:
+
+```bash
+curl -X POST http://localhost:8080/api/auth/logout \
+  -H "Content-Type: application/json" \
+  -d '{
+    "refreshToken": "<refreshToken>"
   }'
 ```
 
@@ -123,7 +144,7 @@ If Maven is not installed locally:
 docker run --rm -v "%cd%":/workspace -w /workspace maven:3.9.9-eclipse-temurin-17 mvn test
 ```
 
-The test suite includes unit tests for business logic and an integration test for the secured application API. The integration test starts the Spring context, applies Flyway migrations to an in-memory database, logs in through `/api/auth/login` and checks that creating an application requires a valid JWT token.
+The test suite includes unit tests for business logic, controller tests and integration tests for the secured application API. Integration tests start the Spring context, apply Flyway migrations to an in-memory database, log in through `/api/auth/login`, verify that creating applications requires a valid access token and verify refresh token rotation.
 
 ## Configuration
 
@@ -135,10 +156,13 @@ Main environment variables for `application-service`:
 | `SPRING_DATASOURCE_USERNAME` | PostgreSQL username | `loan_user` |
 | `SPRING_DATASOURCE_PASSWORD` | PostgreSQL password | `loan_password` |
 | `SPRING_KAFKA_BOOTSTRAP_SERVERS` | Kafka bootstrap servers | `localhost:9092` |
-| `APP_USER_USERNAME` | API username | `demo` |
-| `APP_USER_PASSWORD` | API password | `demo123` |
+| `APP_USER_USERNAME` | Default API username | `demo` |
+| `APP_USER_PASSWORD` | Default API password | `demo123` |
 | `JWT_SECRET` | Secret key for HS256 JWT tokens | `demo-secret-key-for-local-development-123456` |
+| `JWT_ISSUER` | JWT issuer | `loan-application-processing` |
+| `JWT_ACCESS_EXPIRATION_MINUTES` | Access token lifetime in minutes | `15` |
+| `JWT_REFRESH_EXPIRATION_DAYS` | Refresh token lifetime in days | `30` |
 
 ## Resume description
 
-Developed a Java 17 Spring Boot project for loan application processing. Implemented REST API, JWT authorization with Spring Security, PostgreSQL persistence with Spring Data JPA, Flyway migrations, asynchronous integration through Apache Kafka, a separate scoring service, Docker Compose environment, Actuator health checks, unit and integration tests with JUnit and Mockito, Swagger UI and GitHub Actions CI.
+Developed a Java 17 Spring Boot project for loan application processing. Implemented REST API, access and refresh token authentication with Spring Security, refresh token rotation with database persistence, PostgreSQL persistence with Spring Data JPA, Flyway migrations, asynchronous integration through Apache Kafka, a separate scoring service, Docker Compose environment, Actuator health checks, unit and integration tests with JUnit and Mockito, Swagger UI and GitHub Actions CI.

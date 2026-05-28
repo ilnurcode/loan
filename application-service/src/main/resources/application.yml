@@ -35,7 +35,8 @@ security:
   jwt:
     secret: ${JWT_SECRET:demo-secret-key-for-local-development-123456}
     issuer: ${JWT_ISSUER:loan-application-processing}
-    expires-in-minutes: ${JWT_EXPIRES_IN_MINUTES:60}
+    access-expiration-minutes: ${JWT_ACCESS_EXPIRATION_MINUTES:15}
+    refresh-expiration-days: ${JWT_REFRESH_EXPIRATION_DAYS:30}
 
 management:
   endpoints:

@@ -61,6 +61,8 @@ services:
       APP_USER_USERNAME: demo
       APP_USER_PASSWORD: demo123
       JWT_SECRET: demo-secret-key-for-local-development-123456
+      JWT_ACCESS_EXPIRATION_MINUTES: 15
+      JWT_REFRESH_EXPIRATION_DAYS: 30
     ports:
       - "8080:8080"
 
